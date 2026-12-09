@@ -9,10 +9,15 @@ jobs:
         with: { node-version: '22' }
       - name: toolchain
         run: |
-          brew install meson ninja lld
+          brew install meson ninja lld libarchive pkg-config
+          echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig" >> $GITHUB_ENV
+          echo "LDFLAGS=-L$(brew --prefix libarchive)/lib" >> $GITHUB_ENV
+          echo "CPPFLAGS=-I$(brew --prefix libarchive)/include" >> $GITHUB_ENV
           gem install xcodeproj --no-document
       - name: build emulator
-        run: make emulator
+        run: |
+          make emulator
+          ls -l ish-arm64/build-arm64-release/tools/fakefsify
       - name: build rootfs
         run: make rootfs
       - name: gen project
@@ -20,7 +25,7 @@ jobs:
       - name: xcodebuild
         run: |
           xcodebuild -project DSH.xcodeproj -scheme DSH \
-            -sdk iphoneos -configuration Release \
+            -destination 'generic/platform=iOS' -configuration Release \
             -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: package ipa
