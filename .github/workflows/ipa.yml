@@ -14,6 +14,17 @@ jobs:
           echo "LDFLAGS=-L$(brew --prefix libarchive)/lib" >> $GITHUB_ENV
           echo "CPPFLAGS=-I$(brew --prefix libarchive)/include" >> $GITHUB_ENV
           gem install xcodeproj --no-document
+      - name: patch uname
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'ish-arm64/kernel/uname.c'
+          s = open(p).read()
+          s = re.sub(r'strcpy\(\s*(uts->\w+)\s*,\s*([^;]+?)\s*\);',
+                     r'snprintf(\1, sizeof(\1), "%s", \2);', s)
+          open(p, 'w').write(s)
+          print(re.findall(r'snprintf\(uts->\w+.*', s))
+          PY
       - name: build emulator
         run: |
           make emulator
